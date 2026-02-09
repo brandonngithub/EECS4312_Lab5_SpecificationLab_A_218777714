@@ -9,6 +9,7 @@ on a given day, taking into account working hours, and possible specific constra
 for full requirements.
 """
 from typing import List, Dict
+from datetime import datetime
 
 def suggest_slots(
     events: List[Dict[str, str]],
@@ -45,6 +46,15 @@ def suggest_slots(
 
     if meeting_duration <= 0:
         return []
+
+    # Check if the day is Friday
+    is_friday = False
+    try:
+        parsed_date = datetime.strptime(day, "%Y-%m-%d")
+        is_friday = parsed_date.weekday() == 4  # Friday is 4 (Monday is 0)
+    except Exception:
+        # If date parsing fails, assume not Friday
+        pass
 
     # Build candidate working windows excluding lunch
     working_windows = [
@@ -101,7 +111,11 @@ def suggest_slots(
                     break
 
             if not has_overlap:
-                slots.append(to_hhmm(meeting_start))
+                # Friday constraint: no meetings starting after 15:00
+                if is_friday and meeting_start > 15 * 60:  # 15:00 in minutes
+                    pass  # Skip this slot
+                else:
+                    slots.append(to_hhmm(meeting_start))
 
             start += STEP
 

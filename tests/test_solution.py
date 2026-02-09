@@ -126,3 +126,45 @@ def test_empty_day_slot_count_for_30_min():
     assert len(slots) == 26
     assert slots[0] == "09:00"
     assert slots[-1] == "16:30"
+
+
+def test_friday_no_meetings_after_15_00():
+    """
+    Constraint:
+    On Fridays, no meetings may start after 15:00.
+    """
+    events = []
+    slots = suggest_slots(events, meeting_duration=30, day="2026-02-06")  # Friday
+
+    assert "15:00" in slots
+    assert "15:15" not in slots
+    assert "15:30" not in slots
+    assert "16:00" not in slots
+
+
+def test_friday_empty_day_reduced_slot_count():
+    """
+    Constraint:
+    On an empty Friday, 30-min meetings have only 18 starts (not 26).
+    """
+    events = []
+    slots = suggest_slots(events, meeting_duration=30, day="2026-02-13")  # Friday
+
+    # Morning: 09:00 to 11:30 = 11 slots
+    # Afternoon: 13:00 to 15:00 = 9 slots (stop at 15:00, not 16:30)
+    # Total = 20 slots
+    assert len(slots) == 20
+    assert slots[-1] == "15:00"
+
+
+def test_non_friday_unaffected_by_friday_rule():
+    """
+    Constraint:
+    Non-Friday days should allow meetings after 15:00.
+    """
+    events = []
+    slots = suggest_slots(events, meeting_duration=30, day="2026-02-05")  # Thursday
+
+    assert "15:15" in slots
+    assert "16:00" in slots
+    assert "16:30" in slots

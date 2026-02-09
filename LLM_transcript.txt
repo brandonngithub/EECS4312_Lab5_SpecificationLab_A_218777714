@@ -41,3 +41,52 @@ solution.py: Implemented core logic.
 test_solution.py: Added 5 new tests at the bottom.
 solution.py: Import shim for test discovery.
 All tests now pass (9 passed). Want me to commit these changes to git?
+
+Prompt:
+
+there is a new requirement. can you update the suggest_slots function in solution.py to reflect this new requirement change?
+
+"Meeting scheduled on Fridays must not start after 15:00. This requirement applies in addition to all previously described behaviour. If a meeting would otherwise be valid but starts after 15:00 on a Friday, it must be excluded from the returned results."
+
+also ensure the tests in test_solution.py are updated to reflect the changes
+
+Response:
+
+I'll update the function to exclude Friday slots starting after 15:00 and add tests for this new constraint.
+
+Now I'll update both files to implement the Friday constraint.
+
+/Users/brandon/school/EECS4312_Lab5_SpecificationLab_A_218777714/.venv/bin/python -c "from datetime import datetime; print(datetime.strptime('2026-02-01', '%Y-%m-%d').strftime('%A'))"
+/Users/brandon/school/EECS4312_Lab5_SpecificationLab_A_218777714/.venv/bin/python -c "from datetime import datetime; print('2026-02-06:', datetime.strptime('2026-02-06', '%Y-%m-%d').strftime('%A')); print('2026-02-13:', datetime.strptime('2026-02-13', '%Y-%m-%d').strftime('%A')); print('2026-02-05:', datetime.strptime('2026-02-05', '%Y-%m-%d').strftime('%A'))"
+/Users/brandon/school/EECS4312_Lab5_SpecificationLab_A_218777714/.venv/bin/python -m pytest tests/test_solution.py -v
+/Users/brandon/school/EECS4312_Lab5_SpecificationLab_A_218777714/.venv/bin/python - <<'PY'
+from solution import suggest_slots
+
+# Test Friday - should stop at 15:00
+events = []
+friday_slots = suggest_slots(events, meeting_duration=30, day="2026-02-06")
+print("Friday slots (last 5):", friday_slots[-5:])
+print("Friday total:", len(friday_slots))
+
+# Test Thursday - should go to 16:30
+thursday_slots = suggest_slots(events, meeting_duration=30, day="2026-02-05")
+print("\nThursday slots (last 5):", thursday_slots[-5:])
+print("Thursday total:", len(thursday_slots))
+PY
+/Users/brandon/school/EECS4312_Lab5_SpecificationLab_A_218777714/.venv/bin/python -c "from solution import suggest_slots; slots = suggest_slots([], 30, '2026-02-06'); print('Friday last slot:', slots[-1]); print('Total:', len(slots))"
+Perfect! I've successfully updated the implementation. Here's what changed:
+
+Updated solution.py:
+
+Added datetime import to parse dates
+Added logic to detect if the day is Friday (weekday 4)
+Filter out any slots starting after 15:00 on Fridays
+Updated test_solution.py:
+
+Added test_friday_no_meetings_after_15_00: Verifies 15:00 is allowed but 15:15+ are excluded on Fridays
+Added test_friday_empty_day_reduced_slot_count: Confirms Friday has only 20 slots (vs 26 on other days)
+Added test_non_friday_unaffected_by_friday_rule: Ensures non-Friday days still allow meetings after 15:00
+All 12 tests pass ✓
+
+On Fridays, the last possible slot for 30-minute meetings is now 15:00 (down from 16:30), maintaining all other constraints (working hours, lunch break, event conflicts).
+
